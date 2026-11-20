@@ -1,0 +1,68 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tcm-postgres
+    environment:
+      POSTGRES_USER: tcm
+      POSTGRES_PASSWORD: tcm
+      POSTGRES_DB: tcm
+    ports:
+      - "5432:5432"
+    volumes:
+      - tcm-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tcm -d tcm"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: tcm-redis
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - tcm-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    profiles: ["full"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://tcm:tcm@postgres:5432/tcm
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: change-me-in-production
+      CLIENT_URL: http://localhost:5173
+      UPLOAD_DIR: /app/uploads
+    ports:
+      - "4000:4000"
+    volumes:
+      - tcm-uploads:/app/uploads
+    command: sh -c "npm run migrate && npm run seed && npm start"
+
+  frontend:
+    build: ./frontend
+    profiles: ["full"]
+    depends_on:
+      - backend
+    environment:
+      VITE_API_URL: http://localhost:4000/api
+    ports:
+      - "5173:80"
+
+volumes:
+  tcm-postgres-data:
+  tcm-redis-data:
+  tcm-uploads:
