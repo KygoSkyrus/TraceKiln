@@ -1,12 +1,10 @@
 node_modules/
 dist/
 coverage/
-.env
-.env.local
 *.log
 uploads/
 .DS_Store
-.vscode/
 .idea/
 backend/uploads/
 frontend/dist/
+config.bat

@@ -44,14 +44,13 @@ function createLimiter({ windowMs, max, prefix, keyByUser = false, message }) {
   // created at app initialisation (never inside a request handler)
   let instance = build();
   const middleware = (req, res, next) => instance(req, res, next);
-  // Called once after Redis connects so the distributed store is used
+  // called once after Redis connects so the distributed store is used
   middleware.rebuild = () => {
     instance = build();
   };
   return middleware;
 }
 
-// Limits come from §6 of the implementation plan. Env overrides support demos/tests.
 const authLimiter = createLimiter({
   windowMs: 15 * 60 * 1000,
   max: 5,
@@ -80,7 +79,7 @@ const analyticsLimiter = createLimiter({
   keyByUser: true,
 });
 
-/** Rebuild limiters after Redis is connected, before the HTTP server listens. */
+/** rebuild limiters after redis is connected before the HTTP server listens. */
 function initRateLimiters() {
   for (const limiter of [authLimiter, testCaseLimiter, executionLimiter, analyticsLimiter]) {
     limiter.rebuild();
